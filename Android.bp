@@ -76,6 +76,7 @@ cc_library {
         "//external/mesa3d:__subpackages__",
         "//external/perfetto:__subpackages__",
         "//external/puffin:__subpackages__",
+        "//external/rsync:__subpackages__",
         "//external/squashfs-tools/squashfs-tools:__subpackages__",
         "//external/stg:__subpackages__",
         "//frameworks/base/ravenwood/libs/perfetto:__subpackages__",
@@ -92,6 +93,7 @@ cc_library {
         "//system/fs/fs_mgr/libsnapshot:__subpackages__",
         "//system/unwinding/libunwindstack:__subpackages__",
         "//test/pts:__subpackages__",
+        "//vendor:__subpackages__",
     ],
     product_available: true,
     recovery_available: true,
@@ -110,15 +112,56 @@ cc_library {
     export_include_dirs: ["lib"],
 }
 
-cc_binary_host {
+cc_binary {
     name: "zstd",
     defaults: ["zstd_defaults"],
-    srcs: [
-        "programs/*.c",
-        // Rebuild the whole library as part of the binary to enable multithreading.
-        "lib/*/*.c",
-    ],
-    cflags: ["-DZSTD_MULTITHREAD=1"],
+    system_ext_specific: true,
+    host_supported: true,
+    target: {
+        android: {
+            srcs: ["programs/*.c"],
+            cflags: [
+                "-DZSTD_GZCOMPRESS",
+                "-DZSTD_GZDECOMPRESS",
+                "-DZSTD_LZ4COMPRESS",
+                "-DZSTD_LZ4DECOMPRESS",
+                "-DZSTD_MULTITHREAD",
+                "-Wall",
+                "-Werror",
+            ],
+            shared_libs: [
+                "liblz4",
+                "libz",
+                "libzstd",
+            ],
+            required: ["zstdgrep", "zstdless"],
+            symlinks: [
+                "zstdcat",
+                "zstdmt",
+                "unzstd",
+            ],
+        },
+        host: {
+            srcs: [
+                "programs/*.c",
+                // Rebuild the whole library as part of the binary to enable multithreading.
+                "lib/*/*.c",
+            ],
+            cflags: ["-DZSTD_MULTITHREAD=1"],
+        },
+    },
+}
+
+sh_binary {
+    name: "zstdgrep",
+    src: "programs/zstdgrep",
+    system_ext_specific: true,
+}
+
+sh_binary {
+    name: "zstdless",
+    src: "programs/zstdless",
+    system_ext_specific: true,
 }
 
 cc_defaults {
